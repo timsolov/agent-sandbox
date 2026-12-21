@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.4'
+          cache: true
+      - name: Check formatting
+        run: test -z "$(gofmt -l cmd internal pkg spec examples/client)"
+      - name: Verify dependencies
+        run: go mod verify
+      - name: Vet
+        run: make vet
+      - name: Test with race detector
+        run: make race
+      - name: Build
+        run: make build && ./bin/sandboxd --version
+      - name: Verify notices
+        run: make notices && git diff --exit-code -- THIRD_PARTY_NOTICES.txt
+      - name: Build container
+        run: docker build -t agent-sandbox:ci .
+      - name: Container smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cid=$(docker run -d -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 agent-sandbox:ci --listen-host=0.0.0.0 --allow-insecure)
+          trap 'docker logs "$cid"; docker rm -f "$cid"' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8080/v1/health; then break; fi
+            sleep 1
+          done
+          curl -fsS -X PUT --data-binary 'safe smoke test' http://127.0.0.1:8080/v1/files/message.txt
+          test "$(go run ./examples/client --insecure-local -- cat message.txt)" = 'safe smoke test'

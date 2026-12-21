@@ -1,0 +1,8 @@
+.git
+.github
+bin
+generated
+docs
+examples
+*.tar.gz
+*.zip

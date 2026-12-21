@@ -1,0 +1,7 @@
+Agent Sandbox (standalone runtime distribution)
+
+This product includes sandboxd and related version helpers from the upstream Kubernetes SIGs Agent Sandbox project.
+Original work copyright 2026 The Kubernetes Authors.
+Upstream: https://github.com/kubernetes-sigs/agent-sandbox
+See UPSTREAM.md for the source revision, changes and mapping.
+Third-party software notices: THIRD_PARTY_NOTICES.txt.

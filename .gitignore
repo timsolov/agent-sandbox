@@ -1,0 +1,8 @@
+/bin/
+/generated/
+*.pem
+*.key
+*.crt
+*.test
+coverage.out
+.env
